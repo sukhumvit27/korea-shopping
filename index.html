@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🇰🇷 韓國採購登記系統</title>
+    <title>🇰🇷 韓國行同行採購登記系統</title>
     <style>
         :root {
             --primary: #2B6CB0;
@@ -53,8 +53,10 @@
         .item-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
         .item-name { font-weight: 700; font-size: 1.05rem; color: #1A202C; }
         .item-kr { color: #4A5568; font-size: 0.9rem; margin-top: 2px; }
-        .item-meta { font-size: 0.83rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
-        .item-price { color: var(--accent); font-weight: 700; margin-left: 6px; }
+        .item-meta { font-size: 0.83rem; color: var(--text-muted); margin-top: 6px; line-height: 1.6; }
+        
+        .price-edit-container { display: inline-flex; align-items: center; gap: 4px; }
+        .price-input { width: 90px; padding: 2px 6px; font-size: 0.85rem; font-weight: 700; color: var(--accent); border: 1px solid #CBD5E0; border-radius: 4px; text-align: right; }
 
         .card-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
         .buyers-tag-list { font-size: 0.85rem; color: #4A5568; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -72,10 +74,10 @@
 
 <div class="container">
     <header>
-        <h1>🇰🇷 韓國採購登記小幫手</h1>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">支援多人個別登記、自動計算分攤金額與刪除記憶</p>
+        <h1>🇰🇷 韓國行採購登記小幫手</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">支援多人個別登記、售價即時編輯與自動統計</p>
         
-        <!-- 登記者切換 -->
+        <!-- 當前登記者切換 -->
         <div class="user-selector-bar">
             <label for="current-user-input">👤 目前登記人：</label>
             <input type="text" id="current-user-input" value="Chris" style="width: 160px; padding: 6px 10px;" onchange="updateCurrentUser(this.value)">
@@ -101,6 +103,7 @@
                 <option value="snack">🍿 零食、泡麵與食品</option>
                 <option value="life">✂️ 大創與生活雜貨</option>
             </select>
+            <input type="number" id="input-price" placeholder="預估售價 (₩)" value="5000">
             <input type="number" id="input-qty" placeholder="登記數量" min="1" value="1">
             <button onclick="handleAddNewItem()">加入採購清單</button>
         </div>
@@ -206,7 +209,7 @@ const defaultProducts = [
         name: "IMINT ESPRESSO 濃縮咖啡薄荷糖",
         krName: "아이민트 에스프레소",
         category: "snack",
-        price: 1800,
+        price: 3800,
         store: "便利商店 (CU / GS25) / 大型超市",
         localSpot: "弘大周邊各大超商門市 / Olive Young 零食區",
         buyers: { "Chris": 1 }
@@ -300,16 +303,14 @@ const categoryNames = {
     life: "✂️ 大創好物與生活日用品"
 };
 
-// 讀取已刪除名單與現有商品
 let deletedIds = JSON.parse(localStorage.getItem("korea_deleted_ids") || "[]");
-let savedProducts = JSON.parse(localStorage.getItem("korea_shopping_items_v3"));
+let savedProducts = JSON.parse(localStorage.getItem("korea_shopping_items_v4"));
 
 let products = [];
 if (!savedProducts) {
     products = defaultProducts.filter(p => !deletedIds.includes(p.id));
 } else {
     products = savedProducts.filter(p => !deletedIds.includes(p.id));
-    // 自動無感合併新推出的官方商品（排除已被刪除的）
     defaultProducts.forEach(def => {
         if (!deletedIds.includes(def.id) && !products.some(p => p.id === def.id)) {
             products.push(def);
@@ -326,6 +327,14 @@ function updateCurrentUser(name) {
 function getItemTotalQty(item) {
     if (!item.buyers) return 0;
     return Object.values(item.buyers).reduce((a, b) => a + b, 0);
+}
+
+function updateItemPrice(id, val) {
+    const item = products.find(p => p.id === id);
+    if (item) {
+        item.price = Math.max(0, parseInt(val) || 0);
+        renderList();
+    }
 }
 
 function renderList() {
@@ -375,7 +384,10 @@ function renderList() {
                         <div class="item-kr">🇰🇷 ${item.krName}</div>
                         <div class="item-meta">
                             🏪 通路：${item.store} | 📍 弘大推薦：<strong>${item.localSpot}</strong><br>
-                            💰 售價：<span class="item-price">₩ ${item.price.toLocaleString()}</span>
+                            💰 售價：
+                            <span class="price-edit-container">
+                                ₩ <input class="price-input" type="number" min="0" step="100" value="${item.price}" onchange="updateItemPrice('${item.id}', this.value)">
+                            </span>
                         </div>
                     </div>
                     <button class="btn-danger" title="刪除此品項" onclick="deleteItem('${item.id}', '${item.name}')">🗑️ 刪除品項</button>
@@ -400,7 +412,7 @@ function renderList() {
 
     document.getElementById("total-qty").textContent = totalQty;
     document.getElementById("total-amount").textContent = totalAmount.toLocaleString();
-    localStorage.setItem("korea_shopping_items_v3", JSON.stringify(products));
+    localStorage.setItem("korea_shopping_items_v4", JSON.stringify(products));
 }
 
 function changeMyQty(id, delta) {
@@ -432,7 +444,6 @@ function setMyQty(id, val) {
     }
 }
 
-// 刪除品項並記錄在已刪除黑名單
 function deleteItem(id, name) {
     if (confirm(`確定要刪除「${name}」這個品項嗎？（刪除後不會再自動跑出來）`)) {
         if (!deletedIds.includes(id)) {
@@ -447,6 +458,7 @@ function deleteItem(id, name) {
 function handleAddNewItem() {
     const nameInput = document.getElementById("input-item").value.trim();
     let catSelect = document.getElementById("input-cat").value;
+    const priceInput = parseInt(document.getElementById("input-price").value) || 5000;
     const qtyInput = parseInt(document.getElementById("input-qty").value) || 1;
 
     if (!nameInput) {
@@ -455,7 +467,6 @@ function handleAddNewItem() {
     }
 
     let krName = nameInput;
-    let price = 5000;
     let store = "大型超市 / 街頭商圈";
     let localSpot = "弘大商圈周邊門市";
 
@@ -490,7 +501,7 @@ function handleAddNewItem() {
         name: nameInput,
         krName: krName + " (韓文待確認)",
         category: catSelect,
-        price: price,
+        price: priceInput,
         store: store,
         localSpot: localSpot,
         buyers: initialBuyers
@@ -513,7 +524,7 @@ function exportDataSummary() {
     activeItems.forEach(i => {
         const total = getItemTotalQty(i);
         const buyerDetail = Object.entries(i.buyers).map(([u, q]) => `${u}×${q}`).join(", ");
-        text += `• ${i.name} [${i.krName}] × ${total} 瓶/件\n   📍 地點：${i.localSpot}\n   👥 登記人：${buyerDetail}\n\n`;
+        text += `• ${i.name} [${i.krName}] × ${total} 瓶/件 (單價 ₩${i.price.toLocaleString()})\n   📍 地點：${i.localSpot}\n   👥 登記人：${buyerDetail}\n\n`;
     });
 
     text += "============================\n";
@@ -526,7 +537,7 @@ function exportDataSummary() {
                 if (!userTotals[user]) userTotals[user] = { count: 0, cost: 0, list: [] };
                 userTotals[user].count += q;
                 userTotals[user].cost += q * i.price;
-                userTotals[user].list.push(`${i.name} × ${q}`);
+                userTotals[user].list.push(`${i.name} × ${q} (₩${(q * i.price).toLocaleString()})`);
             }
         });
     });
@@ -557,7 +568,7 @@ function resetAllCounts() {
 function hardResetAll() {
     if (confirm("確定要將整個系統完全重設為官方原始狀態嗎？（包含被刪除的品項也會重置）")) {
         localStorage.removeItem("korea_deleted_ids");
-        localStorage.removeItem("korea_shopping_items_v3");
+        localStorage.removeItem("korea_shopping_items_v4");
         deletedIds = [];
         products = JSON.parse(JSON.stringify(defaultProducts));
         renderList();
