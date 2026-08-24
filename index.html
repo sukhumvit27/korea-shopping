@@ -56,16 +56,18 @@
         .item-meta { font-size: 0.83rem; color: var(--text-muted); margin-top: 6px; line-height: 1.6; }
         
         .price-edit-container { display: inline-flex; align-items: center; gap: 4px; }
-        .price-input { width: 90px; padding: 2px 6px; font-size: 0.85rem; font-weight: 700; color: var(--accent); border: 1px solid #CBD5E0; border-radius: 4px; text-align: right; }
+        .price-input { width: 90px; padding: 3px 6px; font-size: 0.9rem; font-weight: 700; color: var(--accent); border: 1px solid #CBD5E0; border-radius: 4px; text-align: right; background: white; }
 
-        .card-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
-        .buyers-tag-list { font-size: 0.85rem; color: #4A5568; display: flex; flex-wrap: wrap; gap: 6px; }
-        .buyer-pill { background: #EDF2F7; padding: 2px 8px; border-radius: 4px; }
-        .buyer-pill.active-buyer { background: #BEE3F8; color: #2B6CB0; font-weight: bold; }
+        .card-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); gap: 10px; }
+        .buyers-tag-list { font-size: 0.85rem; color: #4A5568; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .buyer-pill { background: #EDF2F7; padding: 3px 8px; border-radius: 4px; font-size: 0.82rem; }
+        .buyer-pill.active-buyer { background: #BEE3F8; color: #2B6CB0; font-weight: bold; border: 1px solid #90CDF4; }
 
-        .qty-controls { display: flex; align-items: center; gap: 8px; }
-        .btn-qty { width: 32px; height: 32px; border-radius: 6px; background: #EDF2F7; color: #2D3748; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
-        .qty-val { width: 45px; text-align: center; font-weight: 700; border: none; background: transparent; font-size: 1.05rem; }
+        /* 數量控制器樣式優化 */
+        .qty-controls { display: flex; align-items: center; gap: 6px; }
+        .btn-qty { width: 36px; height: 36px; border-radius: 6px; background: #EDF2F7; color: #2D3748; font-size: 1.3rem; font-weight: bold; display: flex; align-items: center; justify-content: center; user-select: none; }
+        .btn-qty:active { background: #CBD5E0; }
+        .qty-val { width: 56px; height: 36px; text-align: center; font-weight: 700; border: 1.5px solid #CBD5E0; border-radius: 6px; background: #FFFFFF; font-size: 1.05rem; color: #1A202C; padding: 0 4px; }
         
         .actions-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
     </style>
@@ -75,13 +77,13 @@
 <div class="container">
     <header>
         <h1>🇰🇷 韓國行採購登記小幫手</h1>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">支援多人個別登記、售價即時編輯與自動統計</p>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">支援多人個別登記、自由加減數量與即時統計</p>
         
         <!-- 當前登記者切換 -->
         <div class="user-selector-bar">
             <label for="current-user-input">👤 目前登記人：</label>
-            <input type="text" id="current-user-input" value="Chris" style="width: 160px; padding: 6px 10px;" onchange="updateCurrentUser(this.value)">
-            <span style="font-size: 0.8rem; color: var(--text-muted);">（切換名字即可分別登記各自想買的數量）</span>
+            <input type="text" id="current-user-input" value="Chris" style="width: 160px; padding: 6px 10px; background: white;" onchange="updateCurrentUser(this.value)">
+            <span style="font-size: 0.8rem; color: var(--text-muted);">（切換名字即可分別登記或減少各自想買的數量）</span>
         </div>
 
         <div class="summary-bar">
@@ -304,7 +306,7 @@ const categoryNames = {
 };
 
 let deletedIds = JSON.parse(localStorage.getItem("korea_deleted_ids") || "[]");
-let savedProducts = JSON.parse(localStorage.getItem("korea_shopping_items_v4"));
+let savedProducts = JSON.parse(localStorage.getItem("korea_shopping_items_v5"));
 
 let products = [];
 if (!savedProducts) {
@@ -365,7 +367,7 @@ function renderList() {
             totalAmount += sumQty * item.price;
 
             let buyersHtml = "";
-            if (item.buyers) {
+            if (item.buyers && Object.keys(item.buyers).length > 0) {
                 Object.entries(item.buyers).forEach(([user, q]) => {
                     if (q > 0) {
                         const isMe = (user === currentUser) ? "active-buyer" : "";
@@ -412,14 +414,29 @@ function renderList() {
 
     document.getElementById("total-qty").textContent = totalQty;
     document.getElementById("total-amount").textContent = totalAmount.toLocaleString();
-    localStorage.setItem("korea_shopping_items_v4", JSON.stringify(products));
+    localStorage.setItem("korea_shopping_items_v5", JSON.stringify(products));
 }
 
+// 支援自由加減數量（包含扣除他人或先前誤填的數量）
 function changeMyQty(id, delta) {
     const item = products.find(p => p.id === id);
     if (item) {
         if (!item.buyers) item.buyers = {};
-        const current = item.buyers[currentUser] || 0;
+        
+        let current = item.buyers[currentUser] || 0;
+        
+        // 若當前使用者為 0 但按了減號，且該品項有其他人登記，優先減掉第一位登記者的數量
+        if (current === 0 && delta < 0) {
+            const keys = Object.keys(item.buyers);
+            if (keys.length > 0) {
+                const targetKey = keys[0];
+                item.buyers[targetKey] = Math.max(0, item.buyers[targetKey] - 1);
+                if (item.buyers[targetKey] === 0) delete item.buyers[targetKey];
+                renderList();
+                return;
+            }
+        }
+
         const newQty = Math.max(0, current + delta);
         if (newQty === 0) {
             delete item.buyers[currentUser];
@@ -568,7 +585,7 @@ function resetAllCounts() {
 function hardResetAll() {
     if (confirm("確定要將整個系統完全重設為官方原始狀態嗎？（包含被刪除的品項也會重置）")) {
         localStorage.removeItem("korea_deleted_ids");
-        localStorage.removeItem("korea_shopping_items_v4");
+        localStorage.removeItem("korea_shopping_items_v5");
         deletedIds = [];
         products = JSON.parse(JSON.stringify(defaultProducts));
         renderList();
