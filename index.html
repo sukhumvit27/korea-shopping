@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🇰🇷 韓國行同行採購登記系統</title>
+    <style>
+        :root {
+            --primary: #2B6CB0;
+            --primary-light: #EBF8FF;
+            --accent: #E53E3E;
+            --bg: #F7FAFC;
+            --card-bg: #FFFFFF;
+            --text-main: #2D3748;
+            --text-muted: #718096;
+            --border: #E2E8F0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); padding: 16px; line-height: 1.5; }
+        .container { max-width: 960px; margin: 0 auto; }
+        header { background: white; padding: 20px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        h1 { font-size: 1.5rem; color: #1A365D; margin-bottom: 8px; }
+        .summary-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+        .badge { background: var(--primary-light); color: var(--primary); padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.9rem; }
+        
+        .card { background: var(--card-bg); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
+        input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.95rem; }
+        input:focus, select:focus { outline: none; border-color: var(--primary); }
+        button { cursor: pointer; background: var(--primary); color: white; border: none; font-weight: 600; transition: 0.2s; }
+        button:hover { opacity: 0.9; }
+        .btn-outline { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+        .btn-outline:hover { background: #EDF2F7; color: var(--text-main); }
+
+        .category-title { font-size: 1.2rem; font-weight: 700; margin: 20px 0 10px 4px; color: #2D3748; display: flex; align-items: center; gap: 8px; }
+        .item-list { display: grid; gap: 12px; }
+        .item-card { background: white; border-radius: 10px; padding: 14px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; transition: transform 0.1s; }
+        @media(min-width: 640px) {
+            .item-card { flex-direction: row; justify-content: space-between; align-items: center; }
+        }
+        .item-info { flex: 1; }
+        .item-name { font-weight: 700; font-size: 1.05rem; color: #1A202C; }
+        .item-kr { color: #4A5568; font-size: 0.9rem; margin-top: 2px; }
+        .item-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+        .item-price { color: var(--accent); font-weight: 700; margin-left: 6px; }
+
+        .qty-controls { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+        @media(min-width: 640px) { .qty-controls { margin-top: 0; } }
+        .btn-qty { width: 34px; height: 34px; border-radius: 6px; background: #EDF2F7; color: #2D3748; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+        .qty-val { width: 44px; text-align: center; font-weight: 700; border: none; background: transparent; font-size: 1.1rem; }
+        
+        .actions-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🇰🇷 韓國行採購登記小幫手</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">同行夥伴登記專用：自動分類、估算金額與地點推薦</p>
+        <div class="summary-bar">
+            <div class="badge">已登記總件數：<span id="total-qty">0</span> 件</div>
+            <div class="badge">預估總金額：₩ <span id="total-amount">0</span></div>
+            <div class="badge" style="background:#FEFCBF; color:#744210;">📍 住處設定：<span id="loc-display">弘大商圈 / 合井</span></div>
+        </div>
+    </header>
+
+    <!-- 登記新物品表單 -->
+    <div class="card">
+        <h3 style="font-size: 1.05rem; margin-bottom: 6px;">➕ 填寫想買的物品（自動辨識分類與推薦）</h3>
+        <div class="form-grid">
+            <input type="text" id="input-item" placeholder="輸入商品名稱（例：Tamburins 香水、拉麵...）">
+            <select id="input-cat">
+                <option value="auto">🤖 系統自動辨識分類</option>
+                <option value="fashion">🕶️ 潮流時尚與墨鏡</option>
+                <option value="beauty">🧴 香氛保養與美妝</option>
+                <option value="snack">🍿 零食、泡麵與食品</option>
+                <option value="life">✂️ 大創與生活雜貨</option>
+            </select>
+            <input type="number" id="input-qty" placeholder="登記數量" min="1" value="1">
+            <button onclick="handleAddNewItem()">加入採購清單</button>
+        </div>
+    </div>
+
+    <!-- 商品分類清單容器 -->
+    <div id="shopping-container"></div>
+
+    <div class="actions-footer">
+        <button class="btn-outline" onclick="exportDataSummary()">📋 複製採購總表文字</button>
+        <button class="btn-outline" onclick="resetAllCounts()">🔄 清空數量</button>
+    </div>
+</div>
+
+<script>
+// 預載商品資料庫（包含韓文品名、預估價、推薦通路與弘大周邊推薦地點）
+const initialProducts = [
+    {
+        id: "gm-lasola",
+        name: "Gentle Monster 太陽眼鏡 (LA SOLA)",
+        krName: "젠틀몬스터 LA SOLA",
+        category: "fashion",
+        price: 295000,
+        store: "專門旗艦店",
+        localSpot: "弘大旗艦店 (合井站 3 號出口步行 6 分)",
+        qty: 0
+    },
+    {
+        id: "gm-gent",
+        name: "Gentle Monster 太陽眼鏡 (GENT)",
+        krName: "젠틀몬스터 GENT",
+        category: "fashion",
+        price: 289000,
+        store: "專門旗艦店",
+        localSpot: "弘大旗艦店 (合井站 3 號出口步行 6 分)",
+        qty: 0
+    },
+    {
+        id: "tb-shell-pumkini",
+        name: "Tamburins 貝殼香氛護手霜 (Pumkini)",
+        krName: "탬버린즈 더 쉘 퍼퓸핸드 (펌키니)",
+        category: "beauty",
+        price: 32000,
+        store: "品牌旗艦店 / CHICOR",
+        localSpot: "聖水旗艦店 / CHICOR 弘大店",
+        qty: 0
+    },
+    {
+        id: "tb-hand-chamo",
+        name: "Tamburins 香氛護手霜 (Chamo)",
+        krName: "탬버린즈 퍼퓸 핸드크림 (카모)",
+        category: "beauty",
+        price: 23000,
+        store: "品牌旗艦店 / CHICOR",
+        localSpot: "聖水旗艦店 / CHICOR 弘大店",
+        qty: 0
+    },
+    {
+        id: "abib-pad",
+        name: "Abib 魚腥草修護化妝棉片 (綠罐)",
+        krName: "아비브 어성초 에센스 패드 카밍 터치",
+        category: "beauty",
+        price: 18000,
+        store: "Olive Young",
+        localSpot: "Olive Young 弘大 Town 店 / N 聖水旗艦店",
+        qty: 0
+    },
+    {
+        id: "ilso-set",
+        name: "ilso 護膚與黑頭粉刺清潔組 (藍綠瓶+刮棒)",
+        krName: "일소 슈퍼 멜팅 세범 소프트너 & 클린마스터",
+        category: "beauty",
+        price: 25000,
+        store: "Olive Young",
+        localSpot: "Olive Young 弘大 Town 店",
+        qty: 0
+    },
+    {
+        id: "almostblue-cam",
+        name: "ALMOSTBLUE 迷你翻蓋數位相機 (Y2K)",
+        krName: "올모스트블루 스노우 플립 디지털 카메라",
+        category: "fashion",
+        price: 39000,
+        store: "Musinsa 線上 / 潮流選貨店",
+        localSpot: "弘大 ALAND / KT&G 想像庭院尋寶",
+        qty: 0
+    },
+    {
+        id: "daiso-magnet",
+        name: "Daiso 貼紙型橡膠軟磁鐵",
+        krName: "다이소 스티커 고무자석",
+        category: "life",
+        price: 1000,
+        store: "大創 (Daiso)",
+        localSpot: "大創弘大 2 號店 (整棟 7 層樓，4 號出口)",
+        qty: 0
+    },
+    {
+        id: "cu-dubai",
+        name: "CU 杜拜巧克力Q餅",
+        krName: "CU 두바이 찹쌀떡",
+        category: "snack",
+        price: 2800,
+        store: "CU 便利商店",
+        localSpot: "弘大周邊街頭各 CU 門市 (見到即搶)",
+        qty: 0
+    },
+    {
+        id: "doritos-taco",
+        name: "Doritos 多力多滋 - 墨西哥塔可風味 (FIFA聯名)",
+        krName: "도리토스 멕시칸 타코맛",
+        category: "snack",
+        price: 1700,
+        store: "大型超市 / 各大超商",
+        localSpot: "Homeplus 合井店 / Emart 弘大店 / 各超商",
+        qty: 0
+    },
+    {
+        id: "doritos-galbi",
+        name: "Doritos 多力多滋 - 排骨味炸雞風味",
+        krName: "도리토스 갈비천왕 치킨맛",
+        category: "snack",
+        price: 1700,
+        store: "大型超市 / 便利商店",
+        localSpot: "Homeplus 合井店 / CU / GS25",
+        qty: 0
+    },
+    {
+        id: "doritos-bulgogi",
+        name: "Doritos 多力多滋 - 韓式烤牛肉風味",
+        krName: "도리토스 불고기맛",
+        category: "snack",
+        price: 1700,
+        store: "大型超市 / 便利商店",
+        localSpot: "Homeplus 合井店 / Emart 弘大店",
+        qty: 0
+    },
+    {
+        id: "paldo-noodle",
+        name: "八道 (Paldo) 蛤蜊海帶湯麵 (包裝/碗裝)",
+        krName: "팔도 미역국라면",
+        category: "snack",
+        price: 4500,
+        store: "大型量販超市",
+        localSpot: "Homeplus 合井店 (合井站直通好退稅)",
+        qty: 0
+    },
+    {
+        id: "ottogi-oil",
+        name: "不倒翁 (Ottogi) 純正香油 / 芝麻油",
+        krName: "오뚜기 참기름",
+        category: "snack",
+        price: 6500,
+        store: "大型超市",
+        localSpot: "Homeplus 合井店 / Emart 弘大店",
+        qty: 0
+    },
+    {
+        id: "toothpaste-2080",
+        name: "2080 防蛀護齦牙膏",
+        krName: "2080 치약",
+        category: "life",
+        price: 3500,
+        store: "大型超市 / Olive Young",
+        localSpot: "Homeplus 合井店",
+        qty: 0
+    },
+    {
+        id: "toothpaste-median",
+        name: "Median 93% 強效去牙結石牙膏",
+        krName: "메디안 93% 치약",
+        category: "life",
+        price: 4000,
+        store: "大型超市 / Olive Young",
+        localSpot: "Homeplus 合井店 / Olive Young 弘大 Town 店",
+        qty: 0
+    }
+];
+
+const categoryNames = {
+    fashion: "🕶️ 潮流時尚與太陽眼鏡",
+    beauty: "🧴 香氛保養與美妝 (Olive Young/專門店)",
+    snack: "🍿 零食、泡麵與廚房食品 (超市/超商)",
+    life: "✂️ 大創好物與生活日用品"
+};
+
+// 本地存檔讀取
+let products = JSON.parse(localStorage.getItem("korea_shopping_items")) || initialProducts;
+
+function renderList() {
+    const container = document.getElementById("shopping-container");
+    container.innerHTML = "";
+
+    const categories = ["fashion", "beauty", "snack", "life"];
+    let totalQty = 0;
+    let totalAmount = 0;
+
+    categories.forEach(cat => {
+        const catItems = products.filter(p => p.category === cat);
+        if (catItems.length === 0) return;
+
+        const catTitle = document.createElement("div");
+        catTitle.className = "category-title";
+        catTitle.textContent = categoryNames[cat];
+        container.appendChild(catTitle);
+
+        const listDiv = document.createElement("div");
+        listDiv.className = "item-list";
+
+        catItems.forEach(item => {
+            totalQty += (item.qty || 0);
+            totalAmount += (item.qty || 0) * item.price;
+
+            const card = document.createElement("div");
+            card.className = "item-card";
+            card.innerHTML = `
+                <div class="item-info">
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-kr">🇰🇷 ${item.krName}</div>
+                    <div class="item-meta">
+                        🏪 推薦通路：${item.store} | 📍 弘大推薦：<strong>${item.localSpot}</strong><br>
+                        💰 參考售價：<span class="item-price">₩ ${item.price.toLocaleString()}</span>
+                    </div>
+                </div>
+                <div class="qty-controls">
+                    <button class="btn-qty" onclick="changeQty('${item.id}', -1)">-</button>
+                    <input class="qty-val" type="number" min="0" value="${item.qty || 0}" onchange="setQty('${item.id}', this.value)">
+                    <button class="btn-qty" onclick="changeQty('${item.id}', 1)">+</button>
+                </div>
+            `;
+            listDiv.appendChild(card);
+        });
+        container.appendChild(listDiv);
+    });
+
+    document.getElementById("total-qty").textContent = totalQty;
+    document.getElementById("total-amount").textContent = totalAmount.toLocaleString();
+    localStorage.setItem("korea_shopping_items", JSON.stringify(products));
+}
+
+function changeQty(id, delta) {
+    const item = products.find(p => p.id === id);
+    if (item) {
+        item.qty = Math.max(0, (item.qty || 0) + delta);
+        renderList();
+    }
+}
+
+function setQty(id, val) {
+    const item = products.find(p => p.id === id);
+    if (item) {
+        item.qty = Math.max(0, parseInt(val) || 0);
+        renderList();
+    }
+}
+
+// 自動推斷並加入新物品
+function handleAddNewItem() {
+    const nameInput = document.getElementById("input-item").value.trim();
+    let catSelect = document.getElementById("input-cat").value;
+    const qtyInput = parseInt(document.getElementById("input-qty").value) || 1;
+
+    if (!nameInput) {
+        alert("請輸入商品名稱！");
+        return;
+    }
+
+    // 簡易關鍵字智慧辨識
+    let krName = nameInput;
+    let price = 5000;
+    let store = "大型超市 / 街頭商圈";
+    let localSpot = "弘大商圈周邊門市";
+
+    if (catSelect === "auto") {
+        const lower = nameInput.toLowerCase();
+        if (lower.includes("面") || lower.includes("麵") || lower.includes("餅") || lower.includes("零食") || lower.includes("油") || lower.includes("巧克力") || lower.includes("doritos")) {
+            catSelect = "snack";
+            store = "大型超市 (Homeplus) / CU / GS25";
+            localSpot = "Homeplus 合井店";
+        } else if (lower.includes("霜") || lower.includes("水") || lower.includes("精華") || lower.includes("棉片") || lower.includes("美妝") || lower.includes("香氛") || lower.includes("唇")) {
+            catSelect = "beauty";
+            store = "Olive Young / 品牌旗艦店";
+            localSpot = "Olive Young 弘大 Town 店";
+        } else if (lower.includes("鏡") || lower.includes("衣") || lower.includes("帽") || lower.includes("相機")) {
+            catSelect = "fashion";
+            store = "弘大獨立門市 / 選貨店";
+            localSpot = "弘大商圈 / 合井站周邊";
+        } else {
+            catSelect = "life";
+            store = "大創 (Daiso) / 超市";
+            localSpot = "大創弘大 2 號店";
+        }
+    }
+
+    const newItem = {
+        id: "custom-" + Date.now(),
+        name: nameInput,
+        krName: krName + " (待確認韓文)",
+        category: catSelect,
+        price: price,
+        store: store,
+        localSpot: localSpot,
+        qty: qtyInput
+    };
+
+    products.push(newItem);
+    document.getElementById("input-item").value = "";
+    renderList();
+}
+
+function exportDataSummary() {
+    const activeItems = products.filter(p => p.qty > 0);
+    if (activeItems.length === 0) {
+        alert("目前尚未登記任何購買數量喔！");
+        return;
+    }
+    let text = "🛒【韓國行採購清單彙整】\n----------------------------\n";
+    activeItems.forEach(i => {
+        text += `• ${i.name} [${i.krName}] × ${i.qty} (₩${(i.price * i.qty).toLocaleString()})\n   📍 地點：${i.localSpot}\n`;
+    });
+    text += "----------------------------\n";
+    text += `總數量：${document.getElementById("total-qty").textContent} 件\n`;
+    text += `預估總金額：₩ ${document.getElementById("total-amount").textContent}`;
+    
+    navigator.clipboard.writeText(text).then(() => {
+        alert("✅ 採購清單已複製到剪貼簿！可直接貼到 LINE 記事本或群組囉！");
+    });
+}
+
+function resetAllCounts() {
+    if (confirm("確定要將所有登記的購買數量歸零嗎？")) {
+        products.forEach(p => p.qty = 0);
+        renderList();
+    }
+}
+
+// 頁面初始化載入
+renderList();
+</script>
+</body>
+</html>
