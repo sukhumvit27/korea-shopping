@@ -78,7 +78,7 @@
         <!-- 當前登記者切換 -->
         <div class="user-selector-bar">
             <label for="current-user-input">👤 目前登記人：</label>
-            <input type="text" id="current-user-input" value="同行夥伴A" style="width: 160px; padding: 6px 10px;" onchange="updateCurrentUser(this.value)">
+            <input type="text" id="current-user-input" value="Chris" style="width: 160px; padding: 6px 10px;" onchange="updateCurrentUser(this.value)">
             <span style="font-size: 0.8rem; color: var(--text-muted);">（切換名字即可分別登記各自想買的數量）</span>
         </div>
 
@@ -117,7 +117,7 @@
 </div>
 
 <script>
-let currentUser = localStorage.getItem("korea_current_user") || "同行夥伴A";
+let currentUser = localStorage.getItem("korea_current_user") || "Chris";
 document.getElementById("current-user-input").value = currentUser;
 
 const defaultProducts = [
@@ -200,6 +200,16 @@ const defaultProducts = [
         store: "大創 (Daiso)",
         localSpot: "大創弘大 2 號店 (整棟 7 層樓，4 號出口)",
         buyers: {}
+    },
+    {
+        id: "imint-espresso",
+        name: "IMINT ESPRESSO 濃縮咖啡薄荷糖",
+        krName: "아이민트 에스프레소",
+        category: "snack",
+        price: 1800,
+        store: "便利商店 (CU / GS25) / 大型超市",
+        localSpot: "弘大周邊各大超商門市 / Olive Young 零食區",
+        buyers: { "Chris": 1 }
     },
     {
         id: "cu-dubai",
@@ -293,7 +303,7 @@ const categoryNames = {
 let products = JSON.parse(localStorage.getItem("korea_shopping_items_v2")) || defaultProducts;
 
 function updateCurrentUser(name) {
-    currentUser = name.trim() || "同行夥伴A";
+    currentUser = name.trim() || "同行夥伴";
     localStorage.setItem("korea_current_user", currentUser);
     renderList();
 }
@@ -330,7 +340,6 @@ function renderList() {
             totalQty += sumQty;
             totalAmount += sumQty * item.price;
 
-            // 組合登記人清單標籤
             let buyersHtml = "";
             if (item.buyers) {
                 Object.entries(item.buyers).forEach(([user, q]) => {
@@ -354,7 +363,6 @@ function renderList() {
                             💰 售價：<span class="item-price">₩ ${item.price.toLocaleString()}</span>
                         </div>
                     </div>
-                    <!-- 刪除品項按鈕 -->
                     <button class="btn-danger" title="刪除此品項" onclick="deleteItem('${item.id}', '${item.name}')">🗑️ 刪除品項</button>
                 </div>
 
@@ -409,7 +417,6 @@ function setMyQty(id, val) {
     }
 }
 
-// 刪除品項功能
 function deleteItem(id, name) {
     if (confirm(`確定要刪除「${name}」這個品項嗎？`)) {
         products = products.filter(p => p.id !== id);
@@ -434,10 +441,10 @@ function handleAddNewItem() {
 
     if (catSelect === "auto") {
         const lower = nameInput.toLowerCase();
-        if (lower.includes("面") || lower.includes("麵") || lower.includes("餅") || lower.includes("零食") || lower.includes("油") || lower.includes("巧克力") || lower.includes("doritos")) {
+        if (lower.includes("面") || lower.includes("麵") || lower.includes("餅") || lower.includes("零食") || lower.includes("油") || lower.includes("巧克力") || lower.includes("doritos") || lower.includes("mint") || lower.includes("糖")) {
             catSelect = "snack";
             store = "大型超市 (Homeplus) / CU / GS25";
-            localSpot = "Homeplus 合井店";
+            localSpot = "Homeplus 合井店 / 超商";
         } else if (lower.includes("霜") || lower.includes("水") || lower.includes("精華") || lower.includes("棉片") || lower.includes("美妝") || lower.includes("香氛") || lower.includes("唇")) {
             catSelect = "beauty";
             store = "Olive Young / 品牌旗艦店";
@@ -474,7 +481,6 @@ function handleAddNewItem() {
     renderList();
 }
 
-// 匯出包含「分人統計」與「品項統計」的完整清單
 function exportDataSummary() {
     const activeItems = products.filter(p => getItemTotalQty(p) > 0);
     if (activeItems.length === 0) {
@@ -493,7 +499,6 @@ function exportDataSummary() {
     text += "============================\n";
     text += "💰【個人應付分攤統計】\n";
 
-    // 計算每個人的總金額與清單
     const userTotals = {};
     activeItems.forEach(i => {
         Object.entries(i.buyers).forEach(([user, q]) => {
@@ -530,7 +535,7 @@ function resetAllCounts() {
 }
 
 function restoreDefaults() {
-    if (confirm("確定要恢復初始預設商品清單嗎？（自訂新增的品項將會被重設）")) {
+    if (confirm("確定要恢復初始預設商品清單嗎？（將會載入包含 IMINT 在內的完整清單）")) {
         products = JSON.parse(JSON.stringify(defaultProducts));
         renderList();
     }
