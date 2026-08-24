@@ -19,7 +19,20 @@
         body { background-color: var(--bg); color: var(--text-main); padding: 16px; line-height: 1.5; }
         .container { max-width: 960px; margin: 0 auto; }
         header { background: white; padding: 20px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-        h1 { font-size: 1.5rem; color: #1A365D; margin-bottom: 8px; }
+        h1 { font-size: 1.45rem; color: #1A365D; margin-bottom: 8px; }
+        
+        .user-selector-bar {
+            background: #EDF2F7;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin: 12px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .user-selector-bar label { font-weight: 700; color: #2D3748; }
+
         .summary-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
         .badge { background: var(--primary-light); color: var(--primary); padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.9rem; }
         
@@ -31,25 +44,28 @@
         button:hover { opacity: 0.9; }
         .btn-outline { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
         .btn-outline:hover { background: #EDF2F7; color: var(--text-main); }
+        .btn-danger { background: #FFF5F5; color: var(--accent); border: 1px solid #FEB2B2; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; }
+        .btn-danger:hover { background: var(--accent); color: white; }
 
-        .category-title { font-size: 1.2rem; font-weight: 700; margin: 20px 0 10px 4px; color: #2D3748; display: flex; align-items: center; gap: 8px; }
+        .category-title { font-size: 1.15rem; font-weight: 700; margin: 20px 0 10px 4px; color: #2D3748; }
         .item-list { display: grid; gap: 12px; }
-        .item-card { background: white; border-radius: 10px; padding: 14px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; transition: transform 0.1s; }
-        @media(min-width: 640px) {
-            .item-card { flex-direction: row; justify-content: space-between; align-items: center; }
-        }
-        .item-info { flex: 1; }
+        .item-card { background: white; border-radius: 10px; padding: 14px; border: 1px solid var(--border); position: relative; }
+        .item-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
         .item-name { font-weight: 700; font-size: 1.05rem; color: #1A202C; }
         .item-kr { color: #4A5568; font-size: 0.9rem; margin-top: 2px; }
-        .item-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+        .item-meta { font-size: 0.83rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
         .item-price { color: var(--accent); font-weight: 700; margin-left: 6px; }
 
-        .qty-controls { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-        @media(min-width: 640px) { .qty-controls { margin-top: 0; } }
-        .btn-qty { width: 34px; height: 34px; border-radius: 6px; background: #EDF2F7; color: #2D3748; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
-        .qty-val { width: 44px; text-align: center; font-weight: 700; border: none; background: transparent; font-size: 1.1rem; }
+        .card-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+        .buyers-tag-list { font-size: 0.85rem; color: #4A5568; display: flex; flex-wrap: wrap; gap: 6px; }
+        .buyer-pill { background: #EDF2F7; padding: 2px 8px; border-radius: 4px; }
+        .buyer-pill.active-buyer { background: #BEE3F8; color: #2B6CB0; font-weight: bold; }
+
+        .qty-controls { display: flex; align-items: center; gap: 8px; }
+        .btn-qty { width: 32px; height: 32px; border-radius: 6px; background: #EDF2F7; color: #2D3748; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+        .qty-val { width: 45px; text-align: center; font-weight: 700; border: none; background: transparent; font-size: 1.05rem; }
         
-        .actions-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+        .actions-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
     </style>
 </head>
 <body>
@@ -57,17 +73,25 @@
 <div class="container">
     <header>
         <h1>🇰🇷 韓國行採購登記小幫手</h1>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">同行夥伴登記專用：自動分類、估算金額與地點推薦</p>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">支援多人個別登記、自動計算分攤金額與刪除管理</p>
+        
+        <!-- 當前登記者切換 -->
+        <div class="user-selector-bar">
+            <label for="current-user-input">👤 目前登記人：</label>
+            <input type="text" id="current-user-input" value="同行夥伴A" style="width: 160px; padding: 6px 10px;" onchange="updateCurrentUser(this.value)">
+            <span style="font-size: 0.8rem; color: var(--text-muted);">（切換名字即可分別登記各自想買的數量）</span>
+        </div>
+
         <div class="summary-bar">
             <div class="badge">已登記總件數：<span id="total-qty">0</span> 件</div>
             <div class="badge">預估總金額：₩ <span id="total-amount">0</span></div>
-            <div class="badge" style="background:#FEFCBF; color:#744210;">📍 住處設定：<span id="loc-display">弘大商圈 / 合井</span></div>
+            <div class="badge" style="background:#FEFCBF; color:#744210;">📍 住處：<span>弘大商圈 / 合井</span></div>
         </div>
     </header>
 
     <!-- 登記新物品表單 -->
     <div class="card">
-        <h3 style="font-size: 1.05rem; margin-bottom: 6px;">➕ 填寫想買的物品（自動辨識分類與推薦）</h3>
+        <h3 style="font-size: 1.05rem; margin-bottom: 6px;">➕ 新增自訂採購品項（自動帶入推薦）</h3>
         <div class="form-grid">
             <input type="text" id="input-item" placeholder="輸入商品名稱（例：Tamburins 香水、拉麵...）">
             <select id="input-cat">
@@ -86,14 +110,17 @@
     <div id="shopping-container"></div>
 
     <div class="actions-footer">
-        <button class="btn-outline" onclick="exportDataSummary()">📋 複製採購總表文字</button>
-        <button class="btn-outline" onclick="resetAllCounts()">🔄 清空數量</button>
+        <button class="btn-outline" onclick="exportDataSummary()">📋 複製採購與分帳總表</button>
+        <button class="btn-outline" onclick="resetAllCounts()">🔄 清空所有數量</button>
+        <button class="btn-outline" onclick="restoreDefaults()">⏮️ 恢復預設商品清單</button>
     </div>
 </div>
 
 <script>
-// 預載商品資料庫（包含韓文品名、預估價、推薦通路與弘大周邊推薦地點）
-const initialProducts = [
+let currentUser = localStorage.getItem("korea_current_user") || "同行夥伴A";
+document.getElementById("current-user-input").value = currentUser;
+
+const defaultProducts = [
     {
         id: "gm-lasola",
         name: "Gentle Monster 太陽眼鏡 (LA SOLA)",
@@ -102,7 +129,7 @@ const initialProducts = [
         price: 295000,
         store: "專門旗艦店",
         localSpot: "弘大旗艦店 (合井站 3 號出口步行 6 分)",
-        qty: 0
+        buyers: {}
     },
     {
         id: "gm-gent",
@@ -112,7 +139,7 @@ const initialProducts = [
         price: 289000,
         store: "專門旗艦店",
         localSpot: "弘大旗艦店 (合井站 3 號出口步行 6 分)",
-        qty: 0
+        buyers: {}
     },
     {
         id: "tb-shell-pumkini",
@@ -122,7 +149,7 @@ const initialProducts = [
         price: 32000,
         store: "品牌旗艦店 / CHICOR",
         localSpot: "聖水旗艦店 / CHICOR 弘大店",
-        qty: 0
+        buyers: {}
     },
     {
         id: "tb-hand-chamo",
@@ -132,7 +159,7 @@ const initialProducts = [
         price: 23000,
         store: "品牌旗艦店 / CHICOR",
         localSpot: "聖水旗艦店 / CHICOR 弘大店",
-        qty: 0
+        buyers: {}
     },
     {
         id: "abib-pad",
@@ -142,7 +169,7 @@ const initialProducts = [
         price: 18000,
         store: "Olive Young",
         localSpot: "Olive Young 弘大 Town 店 / N 聖水旗艦店",
-        qty: 0
+        buyers: {}
     },
     {
         id: "ilso-set",
@@ -152,7 +179,7 @@ const initialProducts = [
         price: 25000,
         store: "Olive Young",
         localSpot: "Olive Young 弘大 Town 店",
-        qty: 0
+        buyers: {}
     },
     {
         id: "almostblue-cam",
@@ -162,7 +189,7 @@ const initialProducts = [
         price: 39000,
         store: "Musinsa 線上 / 潮流選貨店",
         localSpot: "弘大 ALAND / KT&G 想像庭院尋寶",
-        qty: 0
+        buyers: {}
     },
     {
         id: "daiso-magnet",
@@ -172,7 +199,7 @@ const initialProducts = [
         price: 1000,
         store: "大創 (Daiso)",
         localSpot: "大創弘大 2 號店 (整棟 7 層樓，4 號出口)",
-        qty: 0
+        buyers: {}
     },
     {
         id: "cu-dubai",
@@ -182,7 +209,7 @@ const initialProducts = [
         price: 2800,
         store: "CU 便利商店",
         localSpot: "弘大周邊街頭各 CU 門市 (見到即搶)",
-        qty: 0
+        buyers: {}
     },
     {
         id: "doritos-taco",
@@ -192,7 +219,7 @@ const initialProducts = [
         price: 1700,
         store: "大型超市 / 各大超商",
         localSpot: "Homeplus 合井店 / Emart 弘大店 / 各超商",
-        qty: 0
+        buyers: {}
     },
     {
         id: "doritos-galbi",
@@ -202,7 +229,7 @@ const initialProducts = [
         price: 1700,
         store: "大型超市 / 便利商店",
         localSpot: "Homeplus 合井店 / CU / GS25",
-        qty: 0
+        buyers: {}
     },
     {
         id: "doritos-bulgogi",
@@ -212,7 +239,7 @@ const initialProducts = [
         price: 1700,
         store: "大型超市 / 便利商店",
         localSpot: "Homeplus 合井店 / Emart 弘大店",
-        qty: 0
+        buyers: {}
     },
     {
         id: "paldo-noodle",
@@ -222,7 +249,7 @@ const initialProducts = [
         price: 4500,
         store: "大型量販超市",
         localSpot: "Homeplus 合井店 (合井站直通好退稅)",
-        qty: 0
+        buyers: {}
     },
     {
         id: "ottogi-oil",
@@ -232,7 +259,7 @@ const initialProducts = [
         price: 6500,
         store: "大型超市",
         localSpot: "Homeplus 合井店 / Emart 弘大店",
-        qty: 0
+        buyers: {}
     },
     {
         id: "toothpaste-2080",
@@ -242,7 +269,7 @@ const initialProducts = [
         price: 3500,
         store: "大型超市 / Olive Young",
         localSpot: "Homeplus 合井店",
-        qty: 0
+        buyers: {}
     },
     {
         id: "toothpaste-median",
@@ -252,7 +279,7 @@ const initialProducts = [
         price: 4000,
         store: "大型超市 / Olive Young",
         localSpot: "Homeplus 合井店 / Olive Young 弘大 Town 店",
-        qty: 0
+        buyers: {}
     }
 ];
 
@@ -263,8 +290,18 @@ const categoryNames = {
     life: "✂️ 大創好物與生活日用品"
 };
 
-// 本地存檔讀取
-let products = JSON.parse(localStorage.getItem("korea_shopping_items")) || initialProducts;
+let products = JSON.parse(localStorage.getItem("korea_shopping_items_v2")) || defaultProducts;
+
+function updateCurrentUser(name) {
+    currentUser = name.trim() || "同行夥伴A";
+    localStorage.setItem("korea_current_user", currentUser);
+    renderList();
+}
+
+function getItemTotalQty(item) {
+    if (!item.buyers) return 0;
+    return Object.values(item.buyers).reduce((a, b) => a + b, 0);
+}
 
 function renderList() {
     const container = document.getElementById("shopping-container");
@@ -287,24 +324,50 @@ function renderList() {
         listDiv.className = "item-list";
 
         catItems.forEach(item => {
-            totalQty += (item.qty || 0);
-            totalAmount += (item.qty || 0) * item.price;
+            const sumQty = getItemTotalQty(item);
+            const myQty = (item.buyers && item.buyers[currentUser]) ? item.buyers[currentUser] : 0;
+            
+            totalQty += sumQty;
+            totalAmount += sumQty * item.price;
+
+            // 組合登記人清單標籤
+            let buyersHtml = "";
+            if (item.buyers) {
+                Object.entries(item.buyers).forEach(([user, q]) => {
+                    if (q > 0) {
+                        const isMe = (user === currentUser) ? "active-buyer" : "";
+                        buyersHtml += `<span class="buyer-pill ${isMe}">${user}: <strong>${q}</strong></span>`;
+                    }
+                });
+            }
+            if (!buyersHtml) buyersHtml = "<span style='color:#A0AEC0;'>尚無人登記</span>";
 
             const card = document.createElement("div");
             card.className = "item-card";
             card.innerHTML = `
-                <div class="item-info">
-                    <div class="item-name">${item.name}</div>
-                    <div class="item-kr">🇰🇷 ${item.krName}</div>
-                    <div class="item-meta">
-                        🏪 推薦通路：${item.store} | 📍 弘大推薦：<strong>${item.localSpot}</strong><br>
-                        💰 參考售價：<span class="item-price">₩ ${item.price.toLocaleString()}</span>
+                <div class="item-card-header">
+                    <div>
+                        <div class="item-name">${item.name}</div>
+                        <div class="item-kr">🇰🇷 ${item.krName}</div>
+                        <div class="item-meta">
+                            🏪 通路：${item.store} | 📍 弘大推薦：<strong>${item.localSpot}</strong><br>
+                            💰 售價：<span class="item-price">₩ ${item.price.toLocaleString()}</span>
+                        </div>
                     </div>
+                    <!-- 刪除品項按鈕 -->
+                    <button class="btn-danger" title="刪除此品項" onclick="deleteItem('${item.id}', '${item.name}')">🗑️ 刪除品項</button>
                 </div>
-                <div class="qty-controls">
-                    <button class="btn-qty" onclick="changeQty('${item.id}', -1)">-</button>
-                    <input class="qty-val" type="number" min="0" value="${item.qty || 0}" onchange="setQty('${item.id}', this.value)">
-                    <button class="btn-qty" onclick="changeQty('${item.id}', 1)">+</button>
+
+                <div class="card-bottom">
+                    <div class="buyers-tag-list">
+                        👤 登記明細 (總數 ${sumQty} 件)：${buyersHtml}
+                    </div>
+                    <div class="qty-controls">
+                        <span style="font-size:0.85rem; color:var(--text-muted);">我 (${currentUser}) 要買：</span>
+                        <button class="btn-qty" onclick="changeMyQty('${item.id}', -1)">-</button>
+                        <input class="qty-val" type="number" min="0" value="${myQty}" onchange="setMyQty('${item.id}', this.value)">
+                        <button class="btn-qty" onclick="changeMyQty('${item.id}', 1)">+</button>
+                    </div>
                 </div>
             `;
             listDiv.appendChild(card);
@@ -314,26 +377,46 @@ function renderList() {
 
     document.getElementById("total-qty").textContent = totalQty;
     document.getElementById("total-amount").textContent = totalAmount.toLocaleString();
-    localStorage.setItem("korea_shopping_items", JSON.stringify(products));
+    localStorage.setItem("korea_shopping_items_v2", JSON.stringify(products));
 }
 
-function changeQty(id, delta) {
+function changeMyQty(id, delta) {
     const item = products.find(p => p.id === id);
     if (item) {
-        item.qty = Math.max(0, (item.qty || 0) + delta);
+        if (!item.buyers) item.buyers = {};
+        const current = item.buyers[currentUser] || 0;
+        const newQty = Math.max(0, current + delta);
+        if (newQty === 0) {
+            delete item.buyers[currentUser];
+        } else {
+            item.buyers[currentUser] = newQty;
+        }
         renderList();
     }
 }
 
-function setQty(id, val) {
+function setMyQty(id, val) {
     const item = products.find(p => p.id === id);
     if (item) {
-        item.qty = Math.max(0, parseInt(val) || 0);
+        if (!item.buyers) item.buyers = {};
+        const newQty = Math.max(0, parseInt(val) || 0);
+        if (newQty === 0) {
+            delete item.buyers[currentUser];
+        } else {
+            item.buyers[currentUser] = newQty;
+        }
         renderList();
     }
 }
 
-// 自動推斷並加入新物品
+// 刪除品項功能
+function deleteItem(id, name) {
+    if (confirm(`確定要刪除「${name}」這個品項嗎？`)) {
+        products = products.filter(p => p.id !== id);
+        renderList();
+    }
+}
+
 function handleAddNewItem() {
     const nameInput = document.getElementById("input-item").value.trim();
     let catSelect = document.getElementById("input-cat").value;
@@ -344,7 +427,6 @@ function handleAddNewItem() {
         return;
     }
 
-    // 簡易關鍵字智慧辨識
     let krName = nameInput;
     let price = 5000;
     let store = "大型超市 / 街頭商圈";
@@ -371,15 +453,20 @@ function handleAddNewItem() {
         }
     }
 
+    const initialBuyers = {};
+    if (qtyInput > 0) {
+        initialBuyers[currentUser] = qtyInput;
+    }
+
     const newItem = {
         id: "custom-" + Date.now(),
         name: nameInput,
-        krName: krName + " (待確認韓文)",
+        krName: krName + " (韓文待確認)",
         category: catSelect,
         price: price,
         store: store,
         localSpot: localSpot,
-        qty: qtyInput
+        buyers: initialBuyers
     };
 
     products.push(newItem);
@@ -387,33 +474,68 @@ function handleAddNewItem() {
     renderList();
 }
 
+// 匯出包含「分人統計」與「品項統計」的完整清單
 function exportDataSummary() {
-    const activeItems = products.filter(p => p.qty > 0);
+    const activeItems = products.filter(p => getItemTotalQty(p) > 0);
     if (activeItems.length === 0) {
-        alert("目前尚未登記任何購買數量喔！");
+        alert("目前尚未有任何人登記購買數量喔！");
         return;
     }
-    let text = "🛒【韓國行採購清單彙整】\n----------------------------\n";
+
+    let text = "🛒【韓國行採購清單彙整】\n============================\n";
+    text += "📦【品項總攬 (採買對照用)】\n";
     activeItems.forEach(i => {
-        text += `• ${i.name} [${i.krName}] × ${i.qty} (₩${(i.price * i.qty).toLocaleString()})\n   📍 地點：${i.localSpot}\n`;
+        const total = getItemTotalQty(i);
+        const buyerDetail = Object.entries(i.buyers).map(([u, q]) => `${u}×${q}`).join(", ");
+        text += `• ${i.name} [${i.krName}] × ${total} 瓶/件\n   📍 地點：${i.localSpot}\n   👥 登記人：${buyerDetail}\n\n`;
     });
-    text += "----------------------------\n";
-    text += `總數量：${document.getElementById("total-qty").textContent} 件\n`;
-    text += `預估總金額：₩ ${document.getElementById("total-amount").textContent}`;
-    
+
+    text += "============================\n";
+    text += "💰【個人應付分攤統計】\n";
+
+    // 計算每個人的總金額與清單
+    const userTotals = {};
+    activeItems.forEach(i => {
+        Object.entries(i.buyers).forEach(([user, q]) => {
+            if (q > 0) {
+                if (!userTotals[user]) userTotals[user] = { count: 0, cost: 0, list: [] };
+                userTotals[user].count += q;
+                userTotals[user].cost += q * i.price;
+                userTotals[user].list.push(`${i.name} × ${q}`);
+            }
+        });
+    });
+
+    Object.entries(userTotals).forEach(([user, data]) => {
+        text += `\n👤 ${user}（共 ${data.count} 件，約 ₩ ${data.cost.toLocaleString()}）：\n`;
+        data.list.forEach(itemStr => {
+            text += `   - ${itemStr}\n`;
+        });
+    });
+
+    text += "\n============================\n";
+    text += `全團總數量：${document.getElementById("total-qty").textContent} 件\n`;
+    text += `預估全團總額：₩ ${document.getElementById("total-amount").textContent}`;
+
     navigator.clipboard.writeText(text).then(() => {
-        alert("✅ 採購清單已複製到剪貼簿！可直接貼到 LINE 記事本或群組囉！");
+        alert("✅ 採購與分帳總表已複製到剪貼簿！可直接貼至 LINE 記事本！");
     });
 }
 
 function resetAllCounts() {
-    if (confirm("確定要將所有登記的購買數量歸零嗎？")) {
-        products.forEach(p => p.qty = 0);
+    if (confirm("確定要將所有同行夥伴登記的數量全部歸零嗎？")) {
+        products.forEach(p => p.buyers = {});
         renderList();
     }
 }
 
-// 頁面初始化載入
+function restoreDefaults() {
+    if (confirm("確定要恢復初始預設商品清單嗎？（自訂新增的品項將會被重設）")) {
+        products = JSON.parse(JSON.stringify(defaultProducts));
+        renderList();
+    }
+}
+
 renderList();
 </script>
 </body>
