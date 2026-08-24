@@ -73,7 +73,7 @@
 <div class="container">
     <header>
         <h1>🇰🇷 韓國行採購登記小幫手</h1>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">支援多人個別登記、自動計算分攤金額與刪除管理</p>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">支援多人個別登記、自動計算分攤金額與刪除記憶</p>
         
         <!-- 當前登記者切換 -->
         <div class="user-selector-bar">
@@ -93,7 +93,7 @@
     <div class="card">
         <h3 style="font-size: 1.05rem; margin-bottom: 6px;">➕ 新增自訂採購品項（自動帶入推薦）</h3>
         <div class="form-grid">
-            <input type="text" id="input-item" placeholder="輸入商品名稱（例：Tamburins 香水、拉麵...）">
+            <input type="text" id="input-item" placeholder="輸入商品名稱（例：香蕉牛奶、護唇膏...）">
             <select id="input-cat">
                 <option value="auto">🤖 系統自動辨識分類</option>
                 <option value="fashion">🕶️ 潮流時尚與墨鏡</option>
@@ -112,7 +112,7 @@
     <div class="actions-footer">
         <button class="btn-outline" onclick="exportDataSummary()">📋 複製採購與分帳總表</button>
         <button class="btn-outline" onclick="resetAllCounts()">🔄 清空所有數量</button>
-        <button class="btn-outline" onclick="restoreDefaults()">⏮️ 恢復預設商品清單</button>
+        <button class="btn-outline" onclick="hardResetAll()">⚠️ 完整重設（清空自訂與刪除紀錄）</button>
     </div>
 </div>
 
@@ -300,7 +300,22 @@ const categoryNames = {
     life: "✂️ 大創好物與生活日用品"
 };
 
-let products = JSON.parse(localStorage.getItem("korea_shopping_items_v2")) || defaultProducts;
+// 讀取已刪除名單與現有商品
+let deletedIds = JSON.parse(localStorage.getItem("korea_deleted_ids") || "[]");
+let savedProducts = JSON.parse(localStorage.getItem("korea_shopping_items_v3"));
+
+let products = [];
+if (!savedProducts) {
+    products = defaultProducts.filter(p => !deletedIds.includes(p.id));
+} else {
+    products = savedProducts.filter(p => !deletedIds.includes(p.id));
+    // 自動無感合併新推出的官方商品（排除已被刪除的）
+    defaultProducts.forEach(def => {
+        if (!deletedIds.includes(def.id) && !products.some(p => p.id === def.id)) {
+            products.push(def);
+        }
+    });
+}
 
 function updateCurrentUser(name) {
     currentUser = name.trim() || "同行夥伴";
@@ -385,7 +400,7 @@ function renderList() {
 
     document.getElementById("total-qty").textContent = totalQty;
     document.getElementById("total-amount").textContent = totalAmount.toLocaleString();
-    localStorage.setItem("korea_shopping_items_v2", JSON.stringify(products));
+    localStorage.setItem("korea_shopping_items_v3", JSON.stringify(products));
 }
 
 function changeMyQty(id, delta) {
@@ -417,8 +432,13 @@ function setMyQty(id, val) {
     }
 }
 
+// 刪除品項並記錄在已刪除黑名單
 function deleteItem(id, name) {
-    if (confirm(`確定要刪除「${name}」這個品項嗎？`)) {
+    if (confirm(`確定要刪除「${name}」這個品項嗎？（刪除後不會再自動跑出來）`)) {
+        if (!deletedIds.includes(id)) {
+            deletedIds.push(id);
+            localStorage.setItem("korea_deleted_ids", JSON.stringify(deletedIds));
+        }
         products = products.filter(p => p.id !== id);
         renderList();
     }
@@ -534,8 +554,11 @@ function resetAllCounts() {
     }
 }
 
-function restoreDefaults() {
-    if (confirm("確定要恢復初始預設商品清單嗎？（將會載入包含 IMINT 在內的完整清單）")) {
+function hardResetAll() {
+    if (confirm("確定要將整個系統完全重設為官方原始狀態嗎？（包含被刪除的品項也會重置）")) {
+        localStorage.removeItem("korea_deleted_ids");
+        localStorage.removeItem("korea_shopping_items_v3");
+        deletedIds = [];
         products = JSON.parse(JSON.stringify(defaultProducts));
         renderList();
     }
